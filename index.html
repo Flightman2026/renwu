@@ -1,0 +1,2458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; worker-src 'self'; manifest-src 'self';">
+  <title>任务</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="任务">
+  <meta name="theme-color" content="#0F1E33">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-deep: #0B1626;
+      --bg-mid: #0F1E33;
+      --bg-light: #162C4A;
+      --card: rgba(21, 39, 64, 0.94);
+      --card-solid: #152740;
+      --card-hover: #1B3252;
+      --row-bg: rgba(15, 29, 49, 0.72);
+      --input-bg: #0D1B2E;
+      --border: rgba(148, 184, 224, 0.2);
+      --border-strong: rgba(148, 184, 224, 0.34);
+      --text: #E8F0FA;
+      --text-soft: #9FB7D3;
+      --text-muted: #708AA8;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --big-accent: #60A5FA;
+      --ok: #10B981;
+      --ok-bg: rgba(16, 185, 129, 0.16);
+      --fail: #F43F5E;
+      --fail-bg: rgba(244, 63, 94, 0.16);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --shadow: 0 12px 30px rgba(3, 9, 18, 0.38);
+      --radius: 18px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      background-color: var(--bg-mid);
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+      border: none;
+      outline: none;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      position: relative;
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      background-color: var(--bg-mid);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      border: none;
+      outline: none;
+      padding-top: calc(14px + env(safe-area-inset-top));
+      padding-right: calc(14px + env(safe-area-inset-right));
+      padding-bottom: calc(36px + env(safe-area-inset-bottom));
+      padding-left: calc(14px + env(safe-area-inset-left));
+    }
+
+    /* Full-bleed dark blue canvas extends beyond safe edges to prevent any white rubber-band flash on iPad Safari */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -120px;
+      right: -120px;
+      bottom: -120px;
+      left: -120px;
+      z-index: -1;
+      background: linear-gradient(155deg, #091321 0%, #0F1E33 48%, #162E4E 100%);
+      pointer-events: none;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header & toolbar */
+    .topbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #1E3A5F, #10233C);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: #F2F7FD;
+    }
+
+    .brand-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-soft);
+      margin-top: 2px;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+      flex-shrink: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(13, 27, 46, 0.78);
+      color: var(--text-soft);
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .tool-btn:hover, .tool-btn:active {
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .tool-btn.danger {
+      color: #FDA4AF;
+      border-color: rgba(244, 63, 94, 0.28);
+    }
+
+    .tool-btn.danger:hover, .tool-btn.danger:active {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #FFE4E6;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 184, 224, 0.12);
+    }
+
+    .stat-box {
+      background: rgba(11, 22, 38, 0.56);
+      border: 1px solid rgba(148, 184, 224, 0.12);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Warning banner (corruption / storage error) */
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      color: #FDE68A;
+      font-size: 13px;
+    }
+
+    .banner.show {
+      display: flex;
+    }
+
+    /* Sections */
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-card.big-section {
+      border-color: rgba(96, 165, 250, 0.3);
+      background: rgba(18, 36, 62, 0.96);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-bar {
+      width: 5px;
+      height: 22px;
+      border-radius: 4px;
+      background: var(--ok);
+    }
+
+    .big-section .section-bar {
+      background: var(--big-accent);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #F2F7FD;
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Date navigator */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text-soft);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover, .nav-btn:active {
+      background: var(--card-hover);
+      color: var(--text);
+    }
+
+    .nav-btn.is-today {
+      background: var(--accent-soft);
+      border-color: rgba(59, 130, 246, 0.45);
+      color: #BFDBFE;
+    }
+
+    .date-input {
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+      min-width: 140px;
+    }
+
+    .date-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-soft);
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(11, 22, 38, 0.55);
+      border: 1px solid rgba(148, 184, 224, 0.12);
+    }
+
+    .date-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 6px;
+    }
+
+    .date-badge.today {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93C5FD;
+    }
+
+    .date-badge.past {
+      background: rgba(244, 63, 94, 0.18);
+      color: #FDA4AF;
+    }
+
+    .date-badge.future {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6EE7B7;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(11, 22, 38, 0.85);
+      overflow: hidden;
+      border: 1px solid rgba(148, 184, 224, 0.1);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #059669, #34D399);
+      transition: width 0.25s ease;
+    }
+
+    .big-section .progress-fill {
+      background: linear-gradient(90deg, #2563EB, #60A5FA);
+    }
+
+    .progress-text {
+      font-size: 12px;
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Add forms */
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(11, 22, 38, 0.56);
+      border: 1px solid rgba(148, 184, 224, 0.16);
+    }
+
+    .add-main-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .primary-btn {
+      height: 44px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .primary-btn:hover {
+      background: #2563EB;
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .daily-section .primary-btn {
+      background: #0D9488;
+    }
+
+    .daily-section .primary-btn:hover {
+      background: #0F766E;
+    }
+
+    .add-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-soft);
+    }
+
+    .meta-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ghost-link {
+      background: none;
+      border: none;
+      color: #93C5FD;
+      font-size: 12px;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .ghost-link:hover {
+      background: var(--accent-soft);
+    }
+
+    /* Filter tabs */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-soft);
+      font-size: 13px;
+      transition: all 0.15s;
+    }
+
+    .filter-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    .daily-section .filter-btn.active {
+      background: #0D9488;
+      border-color: #0D9488;
+    }
+
+    /* Task list */
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--row-bg);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .task-item.status-done {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .task-item.status-fail {
+      border-color: rgba(244, 63, 94, 0.35);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .task-content {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .task-text {
+      font-size: 16px;
+      color: var(--text);
+      word-break: break-word;
+      cursor: text;
+      line-height: 1.45;
+    }
+
+    .task-item.status-done .task-text {
+      color: #A7F3D0;
+      text-decoration: line-through;
+      text-decoration-color: rgba(16, 185, 129, 0.6);
+    }
+
+    .task-item.status-fail .task-text {
+      color: #FECDD3;
+    }
+
+    .task-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 184, 224, 0.12);
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag.done {
+      background: var(--ok-bg);
+      color: #6EE7B7;
+    }
+
+    .tag.fail {
+      background: var(--fail-bg);
+      color: #FDA4AF;
+    }
+
+    .tag.range {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93C5FD;
+    }
+
+    .tag.due {
+      background: rgba(96, 165, 250, 0.16);
+      color: #BFDBFE;
+    }
+
+    .tag.overdue {
+      background: var(--fail-bg);
+      color: #FDA4AF;
+    }
+
+    /* Actions on the right side */
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .check-box-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 2px solid rgba(148, 184, 224, 0.35);
+      background: rgba(11, 22, 38, 0.72);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .check-box-btn.ok-btn:hover {
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .check-box-btn.ok-btn.active {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+    }
+
+    .check-box-btn.fail-btn:hover {
+      border-color: var(--fail);
+      color: var(--fail);
+    }
+
+    .check-box-btn.fail-btn.active {
+      background: var(--fail);
+      border-color: var(--fail);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(244, 63, 94, 0.4);
+    }
+
+    .icon-action-btn {
+      height: 36px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 184, 224, 0.22);
+      background: rgba(11, 22, 38, 0.52);
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 12px;
+      transition: all 0.15s;
+    }
+
+    .icon-action-btn:hover {
+      background: var(--card-hover);
+      color: var(--text);
+    }
+
+    .icon-action-btn.delete-btn {
+      color: #FDA4AF;
+      border-color: rgba(244, 63, 94, 0.3);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .icon-action-btn.delete-btn:hover,
+    .icon-action-btn.delete-btn:active {
+      background: rgba(244, 63, 94, 0.24);
+      border-color: rgba(244, 63, 94, 0.6);
+      color: #FFE4E6;
+    }
+
+    /* Inline editor */
+    .edit-form {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .edit-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .small-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-hover);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .small-btn.save {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 26px 16px;
+      border-radius: 14px;
+      border: 1px dashed rgba(148, 184, 224, 0.22);
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: min(440px, calc(100vw - 28px));
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #1A3354;
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: var(--text);
+      font-size: 14px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    .toast-action {
+      border: none;
+      background: rgba(59, 130, 246, 0.24);
+      color: #93C5FD;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    /* Modal & Lock Overlay */
+    .modal-backdrop, .lock-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 1000;
+      background: rgba(8, 16, 29, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));
+      overscroll-behavior: none;
+    }
+
+    .lock-overlay {
+      background: linear-gradient(155deg, #091321 0%, #0F1E33 48%, #162E4E 100%);
+      z-index: 1200;
+    }
+
+    .modal-backdrop.open, .lock-overlay.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 360px;
+      background: #152740;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      color: #F2F7FD;
+    }
+
+    .modal-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.55;
+    }
+
+    .modal-error {
+      font-size: 12px;
+      color: #FDA4AF;
+      min-height: 16px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 640px) {
+      .stats-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .stat-value {
+        font-size: 15px;
+      }
+      .task-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+      }
+      .task-actions {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 6px;
+        border-top: 1px solid rgba(148, 184, 224, 0.1);
+      }
+      .add-main-row {
+        flex-direction: column;
+      }
+    }
+
+    @media print {
+      body::before, .toolbar, .add-form, .filter-row, .task-actions, .toast-container, .modal-backdrop, .lock-overlay {
+        display: none !important;
+      }
+      html, body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+      }
+      .topbar, .section-card, .task-item {
+        background: #FFFFFF !important;
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+        color: #111827 !important;
+      }
+      .task-text, .brand-title, .section-title {
+        color: #111827 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M5 12.5L9.5 17L19 7.5" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">任务</h1>
+            <div class="brand-status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="statusText">已开启本机自动保存</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button type="button" class="tool-btn" id="lockSettingBtn" title="本机密码锁设置">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="lockBtnLabel">设密码</span>
+          </button>
+          <button type="button" class="tool-btn" id="exportBtn" title="导出 JSON 备份">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>导出备份</span>
+          </button>
+          <button type="button" class="tool-btn" id="importBtn" title="从 JSON 备份恢复">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>导入恢复</span>
+          </button>
+          <button type="button" class="tool-btn danger" id="clearAllBtn" title="清空全部任务">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <span>清空</span>
+          </button>
+          <input type="file" id="importFileInput" class="hidden-input" accept=".json,application/json">
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <span class="stat-label">今日小任务</span>
+          <span class="stat-value" id="statTodayDaily">0 / 0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">今日完成率</span>
+          <span class="stat-value" id="statTodayRate">0%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">进行中大任务</span>
+          <span class="stat-value" id="statActiveBig">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Warning Banner -->
+    <div class="banner" id="warningBanner" role="alert">
+      <span id="warningText"></span>
+      <button type="button" class="small-btn" id="warningActionBtn">导出备份</button>
+    </div>
+
+    <!-- Section 1: Daily Small Tasks -->
+    <section class="section-card daily-section" aria-labelledby="dailyHeading">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-bar" aria-hidden="true"></span>
+          <div>
+            <h2 class="section-title" id="dailyHeading">每日小任务</h2>
+            <div class="section-sub">支持跨天/跨年日期范围，每天独立打勾（✓）或打叉（✗），过期自动打叉</div>
+          </div>
+        </div>
+        <div class="date-nav">
+          <button type="button" class="nav-btn" id="prevDayBtn" aria-label="前一天">前一天</button>
+          <button type="button" class="nav-btn is-today" id="todayBtn">今天</button>
+          <button type="button" class="nav-btn" id="nextDayBtn" aria-label="后一天">后一天</button>
+          <label class="sr-only" for="viewDateInput">查看日期</label>
+          <input type="date" id="viewDateInput" class="date-input">
+        </div>
+      </div>
+
+      <div class="date-banner">
+        <span id="viewDateLabel"></span>
+        <span id="dailyAutoNote">未打勾的过期任务会在跨天后自动打叉</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="dailyProgressFill"></div></div>
+        <span class="progress-text" id="dailyProgressText">0 / 0</span>
+      </div>
+
+      <form class="add-form" id="dailyAddForm">
+        <div class="add-main-row">
+          <label class="sr-only" for="dailyTextInput">添加每日小任务</label>
+          <input type="text" id="dailyTextInput" class="text-input" maxlength="200" placeholder="输入每日小任务内容..." autocomplete="off">
+          <button type="submit" class="primary-btn">添加小任务</button>
+        </div>
+        <div class="add-meta-row">
+          <label class="meta-field">
+            <span>开始</span>
+            <input type="date" id="dailyStartInput" class="date-input">
+          </label>
+          <label class="meta-field">
+            <span>结束</span>
+            <input type="date" id="dailyEndInput" class="date-input">
+          </label>
+          <button type="button" class="ghost-link" id="syncSingleDayBtn">仅当天</button>
+        </div>
+      </form>
+
+      <div class="filter-row" id="dailyFilters" role="tablist" aria-label="小任务筛选">
+        <button type="button" class="filter-btn active" data-type="daily" data-filter="all">全部</button>
+        <button type="button" class="filter-btn" data-type="daily" data-filter="pending">待办</button>
+        <button type="button" class="filter-btn" data-type="daily" data-filter="done">已完成 ✓</button>
+        <button type="button" class="filter-btn" data-type="daily" data-filter="fail">未完成 ✗</button>
+      </div>
+
+      <ul class="task-list" id="dailyList"></ul>
+    </section>
+
+    <!-- Section 2: Big Tasks -->
+    <section class="section-card big-section" aria-labelledby="bigHeading">
+      <div class="section-head">
+        <div class="section-title-group">
+          <span class="section-bar" aria-hidden="true"></span>
+          <div>
+            <h2 class="section-title" id="bigHeading">大任务</h2>
+            <div class="section-sub">阶段目标或长期事项，可选截止日期，逾期未完成自动打叉</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-track"><div class="progress-fill" id="bigProgressFill"></div></div>
+        <span class="progress-text" id="bigProgressText">0 / 0</span>
+      </div>
+
+      <form class="add-form" id="bigAddForm">
+        <div class="add-main-row">
+          <label class="sr-only" for="bigTextInput">添加大任务</label>
+          <input type="text" id="bigTextInput" class="text-input" maxlength="200" placeholder="输入大任务内容..." autocomplete="off">
+          <button type="submit" class="primary-btn">添加大任务</button>
+        </div>
+        <div class="add-meta-row">
+          <label class="meta-field">
+            <span>截止日期（可选）</span>
+            <input type="date" id="bigDueInput" class="date-input">
+          </label>
+          <button type="button" class="ghost-link" id="clearBigDueBtn">不设截止</button>
+        </div>
+      </form>
+
+      <div class="filter-row" id="bigFilters" role="tablist" aria-label="大任务筛选">
+        <button type="button" class="filter-btn active" data-type="big" data-filter="all">全部</button>
+        <button type="button" class="filter-btn" data-type="big" data-filter="pending">待办</button>
+        <button type="button" class="filter-btn" data-type="big" data-filter="done">已完成 ✓</button>
+        <button type="button" class="filter-btn" data-type="big" data-filter="fail">未完成 ✗</button>
+      </div>
+
+      <ul class="task-list" id="bigList"></ul>
+    </section>
+  </div>
+
+  <!-- Toast Area -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Clear All Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <h3 class="modal-title" id="confirmTitle">确认清空全部任务？</h3>
+      <p class="modal-desc" id="confirmDesc">清空后所有每日小任务与大任务都会被移除。建议先点击「导出备份」留存一份。</p>
+      <div class="modal-actions">
+        <button type="button" class="small-btn" id="confirmCancelBtn">取消</button>
+        <button type="button" class="small-btn" id="confirmOkBtn" style="background:#E11D48;border-color:#E11D48;color:#fff;">确认清空</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN Setting Modal -->
+  <div class="modal-backdrop" id="pinModal" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-card">
+      <h3 class="modal-title" id="pinModalTitle">本机密码锁</h3>
+      <p class="modal-desc" id="pinModalDesc">密码仅加密保存在当前 iPad 中，开启后每次打开 App 需验证。</p>
+      <input type="password" id="pinModalInput" class="text-input" inputmode="numeric" maxlength="32" placeholder="输入 4 位以上数字或密码" autocomplete="new-password">
+      <div class="modal-error" id="pinModalError"></div>
+      <div class="modal-actions" style="justify-content:space-between;">
+        <button type="button" class="small-btn" id="pinRemoveBtn" style="color:#FDA4AF;border-color:rgba(244,63,94,0.38);">关闭密码锁</button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="small-btn" id="pinCancelBtn">取消</button>
+          <button type="button" class="small-btn save" id="pinSaveBtn">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lock Screen Overlay -->
+  <div class="lock-overlay" id="lockOverlay" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div class="modal-card" style="text-align:center;">
+      <div style="display:flex;justify-content:center;">
+        <div class="brand-icon" style="width:52px;height:52px;border-radius:16px;">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+            <path d="M5 12.5L9.5 17L19 7.5" stroke="#10B981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+      <h2 class="modal-title" id="lockTitle">任务</h2>
+      <p class="modal-desc">请输入本机解锁密码</p>
+      <input type="password" id="unlockInput" class="text-input" inputmode="numeric" maxlength="32" placeholder="解锁密码" autocomplete="off">
+      <div class="modal-error" id="unlockError"></div>
+      <button type="button" class="primary-btn" id="unlockBtn" style="width:100%;">解锁进入</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'riji_tasks_prod_v1';
+      const PIN_KEY = 'riji_ipad_pin_hash_v1';
+      const CORRUPT_PREFIX = 'riji_tasks_corrupted_backup_';
+      const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
+      const MAX_TASKS_PER_SECTION = 5000;
+      const MAX_TEXT_LEN = 200;
+      const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+      // Register Service Worker for offline PWA
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js').catch(function () {});
+        });
+      }
+
+      // Utility: safe text sanitization (strip control & zero-width/BOM characters)
+      function sanitizeText(val) {
+        if (typeof val !== 'string') return '';
+        return val
+          .replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+          .trim()
+          .slice(0, MAX_TEXT_LEN);
+      }
+
+      // Strict local calendar YYYY-MM-DD validator
+      function validateStrictDate(str) {
+        if (typeof str !== 'string') return null;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const parts = str.split('-');
+        const y = Number(parts[0]);
+        const m = Number(parts[1]);
+        const d = Number(parts[2]);
+        if (y < 1970 || y > 2199 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+        const dt = new Date(y, m - 1, d, 12, 0, 0, 0);
+        if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+        return str;
+      }
+
+      function formatLocalDate(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+      }
+
+      function getTodayStr() {
+        return formatLocalDate(new Date());
+      }
+
+      function parseNoonDate(dateStr) {
+        const p = dateStr.split('-');
+        return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12, 0, 0, 0);
+      }
+
+      function shiftDateStr(dateStr, days) {
+        const dt = parseNoonDate(dateStr);
+        dt.setDate(dt.getDate() + days);
+        return formatLocalDate(dt);
+      }
+
+      function diffDaysInclusive(startStr, endStr) {
+        const a = parseNoonDate(startStr).getTime();
+        const b = parseNoonDate(endStr).getTime();
+        return Math.round((b - a) / 86400000) + 1;
+      }
+
+      function genId(prefix) {
+        const rand = (window.crypto && crypto.getRandomValues)
+          ? Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b => b.toString(16).padStart(2, '0')).join('')
+          : Math.random().toString(16).slice(2, 10);
+        return prefix + '_' + Date.now().toString(36) + '_' + rand;
+      }
+
+      // Normalize status record safely
+      function normalizeRecord(rec) {
+        const status = (rec && (rec.status === 'done' || rec.status === 'fail' || rec.status === 'pending'))
+          ? rec.status
+          : 'pending';
+        return {
+          status: status,
+          autoFailed: Boolean(rec && rec.autoFailed && status === 'fail'),
+          manualOverride: Boolean(rec && rec.manualOverride)
+        };
+      }
+
+      // Normalize entire store (supports legacy single-date daily tasks seamlessly)
+      function normalizeData(raw) {
+        const out = { version: 2, daily: [], big: [] };
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+
+        const srcDaily = Array.isArray(raw.daily) ? raw.daily.slice(0, MAX_TASKS_PER_SECTION) : [];
+        for (let i = 0; i < srcDaily.length; i++) {
+          const item = srcDaily[i];
+          if (!item || typeof item !== 'object') continue;
+          const text = sanitizeText(item.text);
+          if (!text) continue;
+          const legacyDate = validateStrictDate(item.date);
+          let startDate = validateStrictDate(item.startDate) || legacyDate || getTodayStr();
+          let endDate = validateStrictDate(item.endDate) || startDate;
+          if (endDate < startDate) {
+            const tmp = startDate;
+            startDate = endDate;
+            endDate = tmp;
+          }
+          const records = Object.create(null);
+          if (item.dailyRecords && typeof item.dailyRecords === 'object' && !Array.isArray(item.dailyRecords)) {
+            const keys = Object.keys(item.dailyRecords).slice(0, 1000);
+            for (let k = 0; k < keys.length; k++) {
+              const ds = validateStrictDate(keys[k]);
+              if (!ds) continue;
+              records[ds] = normalizeRecord(item.dailyRecords[keys[k]]);
+            }
+          } else if (legacyDate && (item.status === 'done' || item.status === 'fail')) {
+            records[legacyDate] = normalizeRecord({
+              status: item.status,
+              autoFailed: item.autoFailed,
+              manualOverride: item.manualOverride || Boolean(item.overrideDate)
+            });
+          }
+          out.daily.push({
+            id: (typeof item.id === 'string' && item.id.trim()) ? sanitizeText(item.id).slice(0, 64) : genId('d'),
+            text: text,
+            startDate: startDate,
+            endDate: endDate,
+            dailyRecords: records,
+            createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now()
+          });
+        }
+
+        const srcBig = Array.isArray(raw.big) ? raw.big.slice(0, MAX_TASKS_PER_SECTION) : [];
+        for (let i = 0; i < srcBig.length; i++) {
+          const item = srcBig[i];
+          if (!item || typeof item !== 'object') continue;
+          const text = sanitizeText(item.text);
+          if (!text) continue;
+          const dueDate = validateStrictDate(item.dueDate) || '';
+          const rec = normalizeRecord({
+            status: item.status,
+            autoFailed: item.autoFailed,
+            manualOverride: item.manualOverride || Boolean(item.overrideDate)
+          });
+          out.big.push({
+            id: (typeof item.id === 'string' && item.id.trim()) ? sanitizeText(item.id).slice(0, 64) : genId('b'),
+            text: text,
+            dueDate: dueDate,
+            status: rec.status,
+            autoFailed: rec.autoFailed,
+            manualOverride: rec.manualOverride,
+            createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now()
+          });
+        }
+
+        return out;
+      }
+
+      // Clone clean JSON-safe object (strips null-prototype quirks cleanly)
+      function serializeState(st) {
+        return JSON.stringify({
+          version: 2,
+          exportedAt: new Date().toISOString(),
+          daily: st.daily.map(function (t) {
+            const plainRecords = {};
+            const keys = Object.keys(t.dailyRecords || {});
+            for (let i = 0; i < keys.length; i++) {
+              plainRecords[keys[i]] = t.dailyRecords[keys[i]];
+            }
+            return {
+              id: t.id,
+              text: t.text,
+              startDate: t.startDate,
+              endDate: t.endDate,
+              dailyRecords: plainRecords,
+              createdAt: t.createdAt
+            };
+          }),
+          big: st.big.map(function (t) {
+            return {
+              id: t.id,
+              text: t.text,
+              dueDate: t.dueDate,
+              status: t.status,
+              autoFailed: t.autoFailed,
+              manualOverride: t.manualOverride,
+              createdAt: t.createdAt
+            };
+          })
+        });
+      }
+
+      // App State
+      let state = { version: 2, daily: [], big: [] };
+      let todayStr = getTodayStr();
+      let viewDate = todayStr;
+      let dailyFilter = 'all';
+      let bigFilter = 'all';
+      let editing = null; // { type: 'daily'|'big', id: string }
+      let undoBuffer = null; // { type, task, index, timer }
+      let corruptedBackupKey = null;
+      let isComposingInput = false;
+      let midnightTimer = null;
+      let cancelEditGuard = false;
+
+      // DOM Refs
+      const el = {
+        statusText: document.getElementById('statusText'),
+        statTodayDaily: document.getElementById('statTodayDaily'),
+        statTodayRate: document.getElementById('statTodayRate'),
+        statActiveBig: document.getElementById('statActiveBig'),
+        lockSettingBtn: document.getElementById('lockSettingBtn'),
+        lockBtnLabel: document.getElementById('lockBtnLabel'),
+        exportBtn: document.getElementById('exportBtn'),
+        importBtn: document.getElementById('importBtn'),
+        importFileInput: document.getElementById('importFileInput'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+        warningBanner: document.getElementById('warningBanner'),
+        warningText: document.getElementById('warningText'),
+        warningActionBtn: document.getElementById('warningActionBtn'),
+        prevDayBtn: document.getElementById('prevDayBtn'),
+        todayBtn: document.getElementById('todayBtn'),
+        nextDayBtn: document.getElementById('nextDayBtn'),
+        viewDateInput: document.getElementById('viewDateInput'),
+        viewDateLabel: document.getElementById('viewDateLabel'),
+        dailyProgressFill: document.getElementById('dailyProgressFill'),
+        dailyProgressText: document.getElementById('dailyProgressText'),
+        dailyAddForm: document.getElementById('dailyAddForm'),
+        dailyTextInput: document.getElementById('dailyTextInput'),
+        dailyStartInput: document.getElementById('dailyStartInput'),
+        dailyEndInput: document.getElementById('dailyEndInput'),
+        syncSingleDayBtn: document.getElementById('syncSingleDayBtn'),
+        dailyFilters: document.getElementById('dailyFilters'),
+        dailyList: document.getElementById('dailyList'),
+        bigProgressFill: document.getElementById('bigProgressFill'),
+        bigProgressText: document.getElementById('bigProgressText'),
+        bigAddForm: document.getElementById('bigAddForm'),
+        bigTextInput: document.getElementById('bigTextInput'),
+        bigDueInput: document.getElementById('bigDueInput'),
+        clearBigDueBtn: document.getElementById('clearBigDueBtn'),
+        bigFilters: document.getElementById('bigFilters'),
+        bigList: document.getElementById('bigList'),
+        toastContainer: document.getElementById('toastContainer'),
+        confirmModal: document.getElementById('confirmModal'),
+        confirmCancelBtn: document.getElementById('confirmCancelBtn'),
+        confirmOkBtn: document.getElementById('confirmOkBtn'),
+        pinModal: document.getElementById('pinModal'),
+        pinModalInput: document.getElementById('pinModalInput'),
+        pinModalError: document.getElementById('pinModalError'),
+        pinRemoveBtn: document.getElementById('pinRemoveBtn'),
+        pinCancelBtn: document.getElementById('pinCancelBtn'),
+        pinSaveBtn: document.getElementById('pinSaveBtn'),
+        lockOverlay: document.getElementById('lockOverlay'),
+        unlockInput: document.getElementById('unlockInput'),
+        unlockError: document.getElementById('unlockError'),
+        unlockBtn: document.getElementById('unlockBtn')
+      };
+
+      // Storage helpers
+      function showWarning(msg, backupKey) {
+        corruptedBackupKey = backupKey || null;
+        el.warningText.textContent = msg;
+        el.warningActionBtn.style.display = backupKey ? 'inline-flex' : 'none';
+        el.warningBanner.classList.add('show');
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return normalizeData(null);
+          const parsed = JSON.parse(raw);
+          return normalizeData(parsed);
+        } catch (err) {
+          try {
+            const rawBroken = localStorage.getItem(STORAGE_KEY);
+            if (rawBroken) {
+              const bKey = CORRUPT_PREFIX + Date.now();
+              localStorage.setItem(bKey, rawBroken);
+              showWarning('检测到本地数据异常，已自动保留原始备份，可点击右侧按钮导出。', bKey);
+            }
+          } catch (_) {}
+          return normalizeData(null);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, serializeState(state));
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          el.statusText.textContent = '已自动保存 ' + hh + ':' + mm;
+        } catch (err) {
+          el.statusText.textContent = '本地存储写入失败（请检查空间或无痕模式）';
+          showToast('保存失败：iPad 本地存储空间不足或处于无痕模式');
+        }
+      }
+
+      // Toast
+      function showToast(msg, actionLabel, onAction, duration) {
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        const span = document.createElement('span');
+        span.textContent = msg;
+        toast.appendChild(span);
+
+        if (actionLabel && typeof onAction === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'toast-action';
+          btn.textContent = actionLabel;
+          btn.addEventListener('click', function () {
+            onAction();
+            toast.remove();
+          });
+          toast.appendChild(btn);
+        }
+
+        el.toastContainer.appendChild(toast);
+        const ms = duration || 3200;
+        setTimeout(function () {
+          if (toast.parentNode) toast.remove();
+        }, ms);
+      }
+
+      // Resolve effective daily status on a given dateStr
+      function getDailyEffectiveStatus(task, dateStr) {
+        const rec = (task.dailyRecords && task.dailyRecords[dateStr]) ? task.dailyRecords[dateStr] : null;
+        if (rec) {
+          if (rec.status === 'done') return { status: 'done', autoFailed: false, manualOverride: rec.manualOverride };
+          if (rec.status === 'fail') return { status: 'fail', autoFailed: Boolean(rec.autoFailed), manualOverride: rec.manualOverride };
+          if (rec.manualOverride) return { status: 'pending', autoFailed: false, manualOverride: true };
+        }
+        if (dateStr < todayStr) {
+          return { status: 'fail', autoFailed: true, manualOverride: false };
+        }
+        return { status: 'pending', autoFailed: false, manualOverride: false };
+      }
+
+      // Auto-settlement for past days & overdue big tasks (persists autoFailed when unsettled)
+      function settleExpiredTasks() {
+        let changed = false;
+        const curToday = getTodayStr();
+        const dayChanged = curToday !== todayStr;
+        if (dayChanged) {
+          const wasViewingToday = (viewDate === todayStr);
+          todayStr = curToday;
+          if (wasViewingToday && !editing) {
+            viewDate = todayStr;
+            el.dailyStartInput.value = viewDate;
+            el.dailyEndInput.value = viewDate;
+          }
+        }
+
+        // Daily tasks: persist auto-fail for any past date in [startDate, endDate] up to 120 days back
+        for (let i = 0; i < state.daily.length; i++) {
+          const t = state.daily[i];
+          if (!t.dailyRecords) t.dailyRecords = Object.create(null);
+          if (t.startDate < todayStr) {
+            const capEnd = t.endDate < todayStr ? t.endDate : shiftDateStr(todayStr, -1);
+            const floorStart = shiftDateStr(todayStr, -180);
+            let cursor = t.startDate < floorStart ? floorStart : t.startDate;
+            let guard = 0;
+            while (cursor <= capEnd && guard < 200) {
+              const rec = t.dailyRecords[cursor];
+              if (!rec || (rec.status === 'pending' && !rec.manualOverride)) {
+                t.dailyRecords[cursor] = { status: 'fail', autoFailed: true, manualOverride: false };
+                changed = true;
+              }
+              cursor = shiftDateStr(cursor, 1);
+              guard++;
+            }
+          }
+        }
+
+        // Big tasks: overdue check
+        for (let i = 0; i < state.big.length; i++) {
+          const b = state.big[i];
+          if (b.dueDate && b.dueDate < todayStr) {
+            if (b.status === 'pending' && !b.manualOverride) {
+              b.status = 'fail';
+              b.autoFailed = true;
+              changed = true;
+            }
+          }
+        }
+
+        if (changed) saveState();
+        return changed || dayChanged;
+      }
+
+      // Schedule next midnight tick (00:00:02 local)
+      function scheduleMidnightTick() {
+        if (midnightTimer) clearTimeout(midnightTimer);
+        const now = new Date();
+        const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2, 0);
+        const waitMs = Math.max(5000, Math.min(next.getTime() - now.getTime(), 86405000));
+        midnightTimer = setTimeout(function () {
+          if (settleExpiredTasks()) render();
+          scheduleMidnightTick();
+        }, waitMs);
+      }
+
+      // Build SVG icons cleanly via DOM
+      function makeSvg(pathNodes, size) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('width', String(size));
+        svg.setAttribute('height', String(size));
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.8');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        for (let i = 0; i < pathNodes.length; i++) {
+          const p = document.createElementNS(ns, pathNodes[i].tag);
+          const attrs = pathNodes[i].attrs;
+          const keys = Object.keys(attrs);
+          for (let j = 0; j < keys.length; j++) {
+            p.setAttribute(keys[j], attrs[keys[j]]);
+          }
+          svg.appendChild(p);
+        }
+        return svg;
+      }
+
+      function makeCheckIcon() {
+        return makeSvg([{ tag: 'polyline', attrs: { points: '20 6 9 17 4 12' } }], 21);
+      }
+
+      function makeCrossIcon() {
+        return makeSvg([
+          { tag: 'line', attrs: { x1: '18', y1: '6', x2: '6', y2: '18' } },
+          { tag: 'line', attrs: { x1: '6', y1: '6', x2: '18', y2: '18' } }
+        ], 20);
+      }
+
+      function formatDisplayDate(ds) {
+        const dt = parseNoonDate(ds);
+        const y = dt.getFullYear();
+        const m = dt.getMonth() + 1;
+        const d = dt.getDate();
+        const w = WEEKDAYS[dt.getDay()];
+        return y + '年' + m + '月' + d + '日 ' + w;
+      }
+
+      function formatShortRange(startStr, endStr) {
+        const sy = startStr.slice(0, 4);
+        const ey = endStr.slice(0, 4);
+        if (sy === ey) {
+          return startStr.slice(5) + ' 至 ' + endStr.slice(5);
+        }
+        return startStr + ' 至 ' + endStr;
+      }
+
+      function getDailyTasksForDate(ds) {
+        return state.daily.filter(function (t) {
+          return t.startDate <= ds && ds <= t.endDate;
+        });
+      }
+
+      // Render functions (zero innerHTML)
+      function renderHeaderStats() {
+        const todayTasks = getDailyTasksForDate(todayStr);
+        let doneCount = 0;
+        for (let i = 0; i < todayTasks.length; i++) {
+          if (getDailyEffectiveStatus(todayTasks[i], todayStr).status === 'done') doneCount++;
+        }
+        const total = todayTasks.length;
+        const rate = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+        el.statTodayDaily.textContent = doneCount + ' / ' + total;
+        el.statTodayRate.textContent = rate + '%';
+
+        let activeBig = 0;
+        for (let i = 0; i < state.big.length; i++) {
+          if (state.big[i].status === 'pending') activeBig++;
+        }
+        el.statActiveBig.textContent = String(activeBig);
+      }
+
+      function renderDailySection() {
+        el.viewDateInput.value = viewDate;
+        el.viewDateLabel.textContent = '';
+        const textNode = document.createTextNode(formatDisplayDate(viewDate));
+        el.viewDateLabel.appendChild(textNode);
+
+        const badge = document.createElement('span');
+        if (viewDate === todayStr) {
+          badge.className = 'date-badge today';
+          badge.textContent = '今天';
+        } else if (viewDate < todayStr) {
+          badge.className = 'date-badge past';
+          badge.textContent = viewDate === shiftDateStr(todayStr, -1) ? '昨天' : '已过日期';
+        } else {
+          badge.className = 'date-badge future';
+          badge.textContent = viewDate === shiftDateStr(todayStr, 1) ? '明天' : '未来日期';
+        }
+        el.viewDateLabel.appendChild(badge);
+        el.todayBtn.classList.toggle('is-today', viewDate === todayStr);
+
+        // Filters
+        const fBtns = el.dailyFilters.querySelectorAll('.filter-btn');
+        for (let i = 0; i < fBtns.length; i++) {
+          fBtns[i].classList.toggle('active', fBtns[i].dataset.filter === dailyFilter);
+        }
+
+        const tasksToday = getDailyTasksForDate(viewDate);
+        let done = 0;
+        for (let i = 0; i < tasksToday.length; i++) {
+          if (getDailyEffectiveStatus(tasksToday[i], viewDate).status === 'done') done++;
+        }
+        const pct = tasksToday.length > 0 ? Math.round((done / tasksToday.length) * 100) : 0;
+        el.dailyProgressFill.style.width = pct + '%';
+        el.dailyProgressText.textContent = done + ' / ' + tasksToday.length + ' (' + pct + '%)';
+
+        const visible = tasksToday.filter(function (t) {
+          if (dailyFilter === 'all') return true;
+          return getDailyEffectiveStatus(t, viewDate).status === dailyFilter;
+        });
+
+        el.dailyList.textContent = '';
+        if (visible.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'empty-state';
+          empty.textContent = tasksToday.length === 0
+            ? '这一天还没有小任务，在上方输入内容并选择日期范围即可添加。'
+            : '当前筛选条件下没有任务。';
+          el.dailyList.appendChild(empty);
+          return;
+        }
+
+        for (let i = 0; i < visible.length; i++) {
+          const t = visible[i];
+          const eff = getDailyEffectiveStatus(t, viewDate);
+          el.dailyList.appendChild(buildTaskRow('daily', t, eff));
+        }
+      }
+
+      function renderBigSection() {
+        const fBtns = el.bigFilters.querySelectorAll('.filter-btn');
+        for (let i = 0; i < fBtns.length; i++) {
+          fBtns[i].classList.toggle('active', fBtns[i].dataset.filter === bigFilter);
+        }
+
+        const all = state.big;
+        let done = 0;
+        for (let i = 0; i < all.length; i++) {
+          if (all[i].status === 'done') done++;
+        }
+        const pct = all.length > 0 ? Math.round((done / all.length) * 100) : 0;
+        el.bigProgressFill.style.width = pct + '%';
+        el.bigProgressText.textContent = done + ' / ' + all.length + ' (' + pct + '%)';
+
+        const visible = all.filter(function (t) {
+          if (bigFilter === 'all') return true;
+          return t.status === bigFilter;
+        });
+
+        el.bigList.textContent = '';
+        if (visible.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'empty-state';
+          empty.textContent = all.length === 0
+            ? '还没有大任务，在上方写下一个阶段目标开始吧。'
+            : '当前筛选条件下没有大任务。';
+          el.bigList.appendChild(empty);
+          return;
+        }
+
+        for (let i = 0; i < visible.length; i++) {
+          const t = visible[i];
+          el.bigList.appendChild(buildTaskRow('big', t, {
+            status: t.status,
+            autoFailed: t.autoFailed,
+            manualOverride: t.manualOverride
+          }));
+        }
+      }
+
+      function buildTaskRow(type, task, eff) {
+        const li = document.createElement('li');
+        li.className = 'task-item status-' + eff.status;
+        li.dataset.type = type;
+        li.dataset.id = task.id;
+
+        const isEditing = editing && editing.type === type && editing.id === task.id;
+        if (isEditing) {
+          li.appendChild(buildInlineEditor(type, task));
+          return li;
+        }
+
+        // Left content
+        const content = document.createElement('div');
+        content.className = 'task-content';
+
+        const textEl = document.createElement('div');
+        textEl.className = 'task-text';
+        textEl.dataset.action = 'edit';
+        textEl.title = '点击修改任务';
+        textEl.textContent = task.text;
+        content.appendChild(textEl);
+
+        const tags = document.createElement('div');
+        tags.className = 'task-tags';
+
+        if (eff.status === 'done') {
+          const tg = document.createElement('span');
+          tg.className = 'tag done';
+          tg.textContent = '已完成';
+          tags.appendChild(tg);
+        } else if (eff.status === 'fail') {
+          const tg = document.createElement('span');
+          tg.className = 'tag fail';
+          tg.textContent = eff.autoFailed ? '已过期 · 自动打叉' : '未完成';
+          tags.appendChild(tg);
+        }
+
+        if (type === 'daily') {
+          if (task.startDate !== task.endDate) {
+            const totalDays = diffDaysInclusive(task.startDate, task.endDate);
+            const curIdx = diffDaysInclusive(task.startDate, viewDate);
+            const tg = document.createElement('span');
+            tg.className = 'tag range';
+            tg.textContent = formatShortRange(task.startDate, task.endDate) + ' · 第 ' + curIdx + '/' + totalDays + ' 天';
+            tags.appendChild(tg);
+          }
+        } else if (task.dueDate) {
+          const tg = document.createElement('span');
+          const overdue = task.dueDate < todayStr && eff.status !== 'done';
+          tg.className = 'tag ' + (overdue ? 'overdue' : 'due');
+          tg.textContent = (overdue ? '已逾期 ' : '截止 ') + task.dueDate;
+          tags.appendChild(tg);
+        }
+
+        if (tags.childNodes.length > 0) {
+          content.appendChild(tags);
+        }
+
+        li.appendChild(content);
+
+        // Right actions: Check ✓, Cross ✗, Edit, Delete
+        const actions = document.createElement('div');
+        actions.className = 'task-actions';
+
+        const okBtn = document.createElement('button');
+        okBtn.type = 'button';
+        okBtn.className = 'check-box-btn ok-btn' + (eff.status === 'done' ? ' active' : '');
+        okBtn.dataset.action = 'toggle-done';
+        okBtn.setAttribute('aria-label', eff.status === 'done' ? '取消完成' : '打勾完成');
+        okBtn.setAttribute('aria-pressed', eff.status === 'done' ? 'true' : 'false');
+        okBtn.appendChild(makeCheckIcon());
+        actions.appendChild(okBtn);
+
+        const failBtn = document.createElement('button');
+        failBtn.type = 'button';
+        failBtn.className = 'check-box-btn fail-btn' + (eff.status === 'fail' ? ' active' : '');
+        failBtn.dataset.action = 'toggle-fail';
+        failBtn.setAttribute('aria-label', eff.status === 'fail' ? '取消打叉' : '打叉未完成');
+        failBtn.setAttribute('aria-pressed', eff.status === 'fail' ? 'true' : 'false');
+        failBtn.appendChild(makeCrossIcon());
+        actions.appendChild(failBtn);
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'icon-action-btn';
+        editBtn.dataset.action = 'edit';
+        editBtn.textContent = '修改';
+        actions.appendChild(editBtn);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'icon-action-btn delete-btn';
+        delBtn.dataset.action = 'delete';
+        delBtn.textContent = '删除';
+        actions.appendChild(delBtn);
+
+        li.appendChild(actions);
+        return li;
+      }
+
+      function buildInlineEditor(type, task) {
+        const form = document.createElement('form');
+        form.className = 'edit-form';
+        form.dataset.action = 'save-edit';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'text-input';
+        input.maxLength = MAX_TEXT_LEN;
+        input.value = task.text;
+        input.dataset.role = 'edit-text';
+        form.appendChild(input);
+
+        const meta = document.createElement('div');
+        meta.className = 'add-meta-row';
+
+        let startInp = null;
+        let endInp = null;
+        let dueInp = null;
+
+        if (type === 'daily') {
+          const l1 = document.createElement('label');
+          l1.className = 'meta-field';
+          const s1 = document.createElement('span');
+          s1.textContent = '开始';
+          startInp = document.createElement('input');
+          startInp.type = 'date';
+          startInp.className = 'date-input';
+          startInp.value = task.startDate;
+          startInp.dataset.role = 'edit-start';
+          l1.appendChild(s1);
+          l1.appendChild(startInp);
+
+          const l2 = document.createElement('label');
+          l2.className = 'meta-field';
+          const s2 = document.createElement('span');
+          s2.textContent = '结束';
+          endInp = document.createElement('input');
+          endInp.type = 'date';
+          endInp.className = 'date-input';
+          endInp.value = task.endDate;
+          endInp.dataset.role = 'edit-end';
+          l2.appendChild(s2);
+          l2.appendChild(endInp);
+
+          startInp.addEventListener('change', function () {
+            if (startInp.value && endInp.value && endInp.value < startInp.value) {
+              endInp.value = startInp.value;
+            }
+          });
+          endInp.addEventListener('change', function () {
+            if (startInp.value && endInp.value && endInp.value < startInp.value) {
+              startInp.value = endInp.value;
+            }
+          });
+
+          meta.appendChild(l1);
+          meta.appendChild(l2);
+        } else {
+          const l1 = document.createElement('label');
+          l1.className = 'meta-field';
+          const s1 = document.createElement('span');
+          s1.textContent = '截止';
+          dueInp = document.createElement('input');
+          dueInp.type = 'date';
+          dueInp.className = 'date-input';
+          dueInp.value = task.dueDate || '';
+          dueInp.dataset.role = 'edit-due';
+          l1.appendChild(s1);
+          l1.appendChild(dueInp);
+
+          const clr = document.createElement('button');
+          clr.type = 'button';
+          clr.className = 'ghost-link';
+          clr.textContent = '清除截止';
+          clr.addEventListener('click', function () {
+            dueInp.value = '';
+          });
+
+          meta.appendChild(l1);
+          meta.appendChild(clr);
+        }
+
+        form.appendChild(meta);
+
+        const btns = document.createElement('div');
+        btns.className = 'edit-btns';
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'submit';
+        saveBtn.className = 'small-btn save';
+        saveBtn.textContent = '保存修改';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'small-btn';
+        cancelBtn.textContent = '取消';
+        cancelBtn.addEventListener('mousedown', function () {
+          cancelEditGuard = true;
+        });
+        cancelBtn.addEventListener('click', function () {
+          cancelEditGuard = false;
+          editing = null;
+          render();
+        });
+
+        btns.appendChild(saveBtn);
+        btns.appendChild(cancelBtn);
+        form.appendChild(btns);
+
+        input.addEventListener('compositionstart', function () { isComposingInput = true; });
+        input.addEventListener('compositionend', function () { isComposingInput = false; });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && !isComposingInput) {
+            e.preventDefault();
+            editing = null;
+            render();
+          }
+        });
+
+        setTimeout(function () {
+          if (document.body.contains(input)) {
+            input.focus();
+            const len = input.value.length;
+            try { input.setSelectionRange(len, len); } catch (_) {}
+          }
+        }, 20);
+
+        return form;
+      }
+
+      function render() {
+        renderHeaderStats();
+        renderDailySection();
+        renderBigSection();
+        el.lockBtnLabel.textContent = localStorage.getItem(PIN_KEY) ? '改密码' : '设密码';
+      }
+
+      // Mutations
+      function addDailyTask(text, startRaw, endRaw) {
+        const clean = sanitizeText(text);
+        if (!clean) {
+          showToast('请输入小任务内容');
+          return;
+        }
+        let s = validateStrictDate(startRaw) || viewDate;
+        let e = validateStrictDate(endRaw) || s;
+        if (e < s) {
+          const tmp = s; s = e; e = tmp;
+        }
+        const task = {
+          id: genId('d'),
+          text: clean,
+          startDate: s,
+          endDate: e,
+          dailyRecords: Object.create(null),
+          createdAt: Date.now()
+        };
+        state.daily.unshift(task);
+        if (dailyFilter !== 'all') dailyFilter = 'all';
+        if (viewDate < s || viewDate > e) {
+          viewDate = s;
+        }
+        settleExpiredTasks();
+        saveState();
+        render();
+        el.dailyTextInput.value = '';
+      }
+
+      function addBigTask(text, dueRaw) {
+        const clean = sanitizeText(text);
+        if (!clean) {
+          showToast('请输入大任务内容');
+          return;
+        }
+        const due = validateStrictDate(dueRaw) || '';
+        const task = {
+          id: genId('b'),
+          text: clean,
+          dueDate: due,
+          status: 'pending',
+          autoFailed: false,
+          manualOverride: false,
+          createdAt: Date.now()
+        };
+        state.big.unshift(task);
+        if (bigFilter !== 'all') bigFilter = 'all';
+        settleExpiredTasks();
+        saveState();
+        render();
+        el.bigTextInput.value = '';
+      }
+
+      function toggleTaskStatus(type, id, targetStatus) {
+        if (type === 'daily') {
+          const t = state.daily.find(function (x) { return x.id === id; });
+          if (!t) return;
+          if (!t.dailyRecords) t.dailyRecords = Object.create(null);
+          const cur = getDailyEffectiveStatus(t, viewDate).status;
+          const next = (cur === targetStatus) ? 'pending' : targetStatus;
+          t.dailyRecords[viewDate] = {
+            status: next,
+            autoFailed: false,
+            manualOverride: (next === 'pending' && viewDate < todayStr) || (next === 'fail')
+          };
+        } else {
+          const b = state.big.find(function (x) { return x.id === id; });
+          if (!b) return;
+          const next = (b.status === targetStatus) ? 'pending' : targetStatus;
+          b.status = next;
+          b.autoFailed = false;
+          b.manualOverride = (next === 'pending' && Boolean(b.dueDate) && b.dueDate < todayStr) || (next === 'fail');
+        }
+        saveState();
+        render();
+      }
+
+      function deleteTask(type, id) {
+        const arr = type === 'daily' ? state.daily : state.big;
+        const idx = arr.findIndex(function (x) { return x.id === id; });
+        if (idx === -1) return;
+        const removed = arr.splice(idx, 1)[0];
+        if (editing && editing.type === type && editing.id === id) editing = null;
+        saveState();
+        render();
+
+        if (undoBuffer && undoBuffer.timer) clearTimeout(undoBuffer.timer);
+        const snap = { type: type, task: removed, index: idx };
+        undoBuffer = snap;
+        showToast('已删除「' + removed.text.slice(0, 14) + (removed.text.length > 14 ? '…' : '') + '」', '撤销', function () {
+          if (!undoBuffer) return;
+          const targetArr = undoBuffer.type === 'daily' ? state.daily : state.big;
+          const pos = Math.min(undoBuffer.index, targetArr.length);
+          targetArr.splice(pos, 0, undoBuffer.task);
+          undoBuffer = null;
+          saveState();
+          render();
+        }, 6000);
+        snap.timer = setTimeout(function () {
+          if (undoBuffer === snap) undoBuffer = null;
+        }, 6200);
+      }
+
+      function handleListClick(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'save-edit') return;
+        const item = e.target.closest('.task-item');
+        if (!item) return;
+        const type = item.dataset.type;
+        const id = item.dataset.id;
+
+        if (action === 'toggle-done') {
+          toggleTaskStatus(type, id, 'done');
+        } else if (action === 'toggle-fail') {
+          toggleTaskStatus(type, id, 'fail');
+        } else if (action === 'edit') {
+          editing = { type: type, id: id };
+          render();
+        } else if (action === 'delete') {
+          deleteTask(type, id);
+        }
+      }
+
+      function handleListSubmit(e) {
+        const form = e.target.closest('form.edit-form');
+        if (!form) return;
+        e.preventDefault();
+        if (cancelEditGuard) {
+          cancelEditGuard = false;
+          return;
+        }
+        const item = form.closest('.task-item');
+        if (!item) return;
+        const type = item.dataset.type;
+        const id = item.dataset.id;
+        const textInp = form.querySelector('[data-role="edit-text"]');
+        const clean = sanitizeText(textInp ? textInp.value : '');
+        if (!clean) {
+          showToast('任务内容不能为空');
+          return;
+        }
+
+        if (type === 'daily') {
+          const t = state.daily.find(function (x) { return x.id === id; });
+          if (!t) return;
+          const sInp = form.querySelector('[data-role="edit-start"]');
+          const eInp = form.querySelector('[data-role="edit-end"]');
+          let s = validateStrictDate(sInp ? sInp.value : '') || t.startDate;
+          let end = validateStrictDate(eInp ? eInp.value : '') || s;
+          if (end < s) {
+            const tmp = s; s = end; end = tmp;
+          }
+          t.text = clean;
+          t.startDate = s;
+          t.endDate = end;
+          if (viewDate < s || viewDate > end) viewDate = s;
+        } else {
+          const b = state.big.find(function (x) { return x.id === id; });
+          if (!b) return;
+          const dInp = form.querySelector('[data-role="edit-due"]');
+          const nextDue = validateStrictDate(dInp ? dInp.value : '') || '';
+          b.text = clean;
+          if (nextDue !== b.dueDate) {
+            b.dueDate = nextDue;
+            if (!nextDue || nextDue >= todayStr) {
+              b.autoFailed = false;
+              b.manualOverride = false;
+              if (b.status === 'fail' && !nextDue) b.status = 'pending';
+            }
+          }
+        }
+        editing = null;
+        settleExpiredTasks();
+        saveState();
+        render();
+        showToast('已保存修改');
+      }
+
+      // Export & Import
+      function triggerDownload(content, filename) {
+        const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+      }
+
+      function exportBackup() {
+        const fname = '任务备份-' + getTodayStr() + '.json';
+        triggerDownload(serializeState(state), fname);
+        showToast('已导出备份文件');
+      }
+
+      function handleImportFile(file) {
+        if (!file) return;
+        if (file.size > MAX_IMPORT_BYTES) {
+          showToast('导入失败：文件超过 2MB 限制');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+              throw new Error('格式无效');
+            }
+            const nextState = normalizeData(parsed);
+            state = nextState;
+            editing = null;
+            settleExpiredTasks();
+            saveState();
+            render();
+            showToast('恢复成功：小任务 ' + state.daily.length + ' 条，大任务 ' + state.big.length + ' 条');
+          } catch (_) {
+            showToast('导入失败：请选择有效的 JSON 备份文件');
+          }
+        };
+        reader.onerror = function () {
+          showToast('读取文件失败');
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      // SHA-256 helper (uses Web Crypto API on HTTPS, simple fallback otherwise)
+      async function hashPin(pin) {
+        const salt = 'renwu_ipad_salt_v1:';
+        const data = salt + pin;
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data));
+          return Array.from(new Uint8Array(buf)).map(function (b) {
+            return b.toString(16).padStart(2, '0');
+          }).join('');
+        }
+        // Lightweight fallback hash for non-HTTPS local preview
+        let h1 = 0xdeadbeef ^ data.length;
+        let h2 = 0x41c6ce57 ^ data.length;
+        for (let i = 0; i < data.length; i++) {
+          const ch = data.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return 'fb_' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+      }
+
+      function checkPinLockOnLaunch() {
+        const savedHash = localStorage.getItem(PIN_KEY);
+        if (savedHash) {
+          el.lockOverlay.classList.add('open');
+          setTimeout(function () { el.unlockInput.focus(); }, 100);
+        }
+      }
+
+      async function tryUnlock() {
+        const val = el.unlockInput.value.trim();
+        if (!val) {
+          el.unlockError.textContent = '请输入解锁密码';
+          return;
+        }
+        const savedHash = localStorage.getItem(PIN_KEY);
+        const h = await hashPin(val);
+        if (h === savedHash) {
+          el.unlockError.textContent = '';
+          el.unlockInput.value = '';
+          el.lockOverlay.classList.remove('open');
+        } else {
+          el.unlockError.textContent = '密码错误，请重试';
+          el.unlockInput.value = '';
+          el.unlockInput.focus();
+        }
+      }
+
+      // Wire events
+      el.dailyAddForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (isComposingInput) return;
+        addDailyTask(el.dailyTextInput.value, el.dailyStartInput.value, el.dailyEndInput.value);
+      });
+
+      el.dailyTextInput.addEventListener('compositionstart', function () { isComposingInput = true; });
+      el.dailyTextInput.addEventListener('compositionend', function () { isComposingInput = false; });
+
+      el.dailyStartInput.addEventListener('change', function () {
+        if (el.dailyStartInput.value && el.dailyEndInput.value && el.dailyEndInput.value < el.dailyStartInput.value) {
+          el.dailyEndInput.value = el.dailyStartInput.value;
+        }
+      });
+
+      el.dailyEndInput.addEventListener('change', function () {
+        if (el.dailyStartInput.value && el.dailyEndInput.value && el.dailyEndInput.value < el.dailyStartInput.value) {
+          el.dailyStartInput.value = el.dailyEndInput.value;
+        }
+      });
+
+      el.syncSingleDayBtn.addEventListener('click', function () {
+        el.dailyStartInput.value = viewDate;
+        el.dailyEndInput.value = viewDate;
+      });
+
+      el.bigAddForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (isComposingInput) return;
+        addBigTask(el.bigTextInput.value, el.bigDueInput.value);
+      });
+
+      el.bigTextInput.addEventListener('compositionstart', function () { isComposingInput = true; });
+      el.bigTextInput.addEventListener('compositionend', function () { isComposingInput = false; });
+
+      el.clearBigDueBtn.addEventListener('click', function () {
+        el.bigDueInput.value = '';
+      });
+
+      el.prevDayBtn.addEventListener('click', function () {
+        viewDate = shiftDateStr(viewDate, -1);
+        el.dailyStartInput.value = viewDate;
+        el.dailyEndInput.value = viewDate;
+        editing = null;
+        render();
+      });
+
+      el.nextDayBtn.addEventListener('click', function () {
+        viewDate = shiftDateStr(viewDate, 1);
+        el.dailyStartInput.value = viewDate;
+        el.dailyEndInput.value = viewDate;
+        editing = null;
+        render();
+      });
+
+      el.todayBtn.addEventListener('click', function () {
+        viewDate = todayStr;
+        el.dailyStartInput.value = viewDate;
+        el.dailyEndInput.value = viewDate;
+        editing = null;
+        render();
+      });
+
+      el.viewDateInput.addEventListener('change', function () {
+        const picked = validateStrictDate(el.viewDateInput.value);
+        if (picked) {
+          viewDate = picked;
+          el.dailyStartInput.value = viewDate;
+          el.dailyEndInput.value = viewDate;
+          editing = null;
+          render();
+        }
+      });
+
+      el.dailyFilters.addEventListener('click', function (e) {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        dailyFilter = btn.dataset.filter;
+        render();
+      });
+
+      el.bigFilters.addEventListener('click', function (e) {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        bigFilter = btn.dataset.filter;
+        render();
+      });
+
+      el.dailyList.addEventListener('click', handleListClick);
+      el.dailyList.addEventListener('submit', handleListSubmit);
+      el.bigList.addEventListener('click', handleListClick);
+      el.bigList.addEventListener('submit', handleListSubmit);
+
+      el.exportBtn.addEventListener('click', exportBackup);
+      el.importBtn.addEventListener('click', function () {
+        el.importFileInput.value = '';
+        el.importFileInput.click();
+      });
+      el.importFileInput.addEventListener('change', function () {
+        const f = el.importFileInput.files && el.importFileInput.files[0];
+        handleImportFile(f);
+      });
+
+      el.warningActionBtn.addEventListener('click', function () {
+        if (!corruptedBackupKey) return;
+        const raw = localStorage.getItem(corruptedBackupKey) || '';
+        triggerDownload(raw, corruptedBackupKey + '.json');
+      });
+
+      el.clearAllBtn.addEventListener('click', function () {
+        el.confirmModal.classList.add('open');
+      });
+      el.confirmCancelBtn.addEventListener('click', function () {
+        el.confirmModal.classList.remove('open');
+      });
+      el.confirmOkBtn.addEventListener('click', function () {
+        state = { version: 2, daily: [], big: [] };
+        editing = null;
+        saveState();
+        render();
+        el.confirmModal.classList.remove('open');
+        showToast('已清空全部任务');
+      });
+
+      // PIN lock settings
+      el.lockSettingBtn.addEventListener('click', function () {
+        const hasPin = Boolean(localStorage.getItem(PIN_KEY));
+        el.pinModalInput.value = '';
+        el.pinModalError.textContent = '';
+        el.pinRemoveBtn.style.visibility = hasPin ? 'visible' : 'hidden';
+        el.pinModal.classList.add('open');
+        setTimeout(function () { el.pinModalInput.focus(); }, 60);
+      });
+      el.pinCancelBtn.addEventListener('click', function () {
+        el.pinModal.classList.remove('open');
+      });
+      el.pinRemoveBtn.addEventListener('click', function () {
+        localStorage.removeItem(PIN_KEY);
+        el.pinModal.classList.remove('open');
+        render();
+        showToast('已关闭本机密码锁');
+      });
+      el.pinSaveBtn.addEventListener('click', async function () {
+        const val = el.pinModalInput.value.trim();
+        if (val.length < 4) {
+          el.pinModalError.textContent = '请至少输入 4 位数字或字符';
+          return;
+        }
+        const h = await hashPin(val);
+        localStorage.setItem(PIN_KEY, h);
+        el.pinModal.classList.remove('open');
+        render();
+        showToast('已开启本机密码锁，下次打开时需验证');
+      });
+
+      el.unlockBtn.addEventListener('click', tryUnlock);
+      el.unlockInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') tryUnlock();
+      });
+
+      // Multi-tab sync
+      window.addEventListener('storage', function (e) {
+        if (e.key === STORAGE_KEY) {
+          state = loadState();
+          settleExpiredTasks();
+          render();
+        }
+      });
+
+      // Foreground return check
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && settleExpiredTasks()) render();
+      });
+      window.addEventListener('pageshow', function () {
+        if (settleExpiredTasks()) render();
+      });
+      setInterval(function () {
+        if (!editing && settleExpiredTasks()) render();
+      }, 60000);
+
+      // Initialize
+      state = loadState();
+      el.dailyStartInput.value = viewDate;
+      el.dailyEndInput.value = viewDate;
+      settleExpiredTasks();
+      render();
+      scheduleMidnightTick();
+      checkPinLockOnLaunch();
+    })();
+  </script>
+</body>
+</html>
